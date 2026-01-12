@@ -38,7 +38,7 @@
 
     /* Form Elements */
     .form-group{margin-bottom:20px}
-    label{display:block;margin-bottom:6px;color:# font-weight:500;font-size:14px}
+    label{display:block;margin-bottom:6px;color:#555;font-weight:500;font-size:14px}
     input,select,textarea{width:100%;padding:12px;font-size:14px;border:2px solid #e1e5e9;border-radius:8px;background:#fff;transition:border-color .3s}
     input:focus,select:focus,textarea:focus{outline:none;border-color:#667eea}
     textarea{resize:vertical;min-height:100px}
@@ -53,9 +53,6 @@
     .btn-green:disabled{opacity:0.6;cursor:not-allowed;transform:none}
     .btn-secondary{padding:8px 16px;background:#6c757d;color:#fff;border-radius:6px;font-size:14px}
     .btn-secondary:hover{background:#5a6268}
-    .btn-small{padding:8px 16px;font-size:14px;background:#667eea;border-radius:6px;color:#fff}
-    .btn-small:hover{background:#5563c1}
-    .btn-small:disabled{background:#ccc;color:#666;cursor:not-allowed}
 
     /* Progress */
     .progress{width:100%;height:6px;background:#e1e5e9;border-radius:3px;margin-bottom:20px;overflow:hidden}
@@ -67,10 +64,6 @@
     .status.error{background:#f8d7da;color:#721c24;border:1px solid #f5c6cb}
     .status.info{background:#d1ecf1;color:#0c5460;border:1px solid #bee5eb}
     .hidden{display:none}
-
-    /* Steps */
-    .step{opacity:.5;pointer-events:none;transition:opacity .3s}
-    .step.active{opacity:1;pointer-events:auto}
 
     /* Info Box */
     .info-box{background:#e7f3ff;border:1px solid #b3d9ff;border-radius:8px;padding:15px;margin-bottom:20px;color:#0066cc;font-size:14px}
@@ -141,17 +134,12 @@
         <div class="progress"><div class="progress-bar" id="upload-progressBar"></div></div>
         <div id="upload-status" class="status hidden"></div>
 
-        <!-- STEP 2 : choix projet -->
-        <div id="upload-step2" class="step">
-          <div class="form-group">
-            <label for="upload-production">Project</label>
-            <select id="upload-production"><option value="">Select a project…</option></select>
-          </div>
-          <button id="upload-selectProductionBtn" class="btn-primary" disabled>Select Project</button>
+        <div class="form-group">
+          <label for="upload-production">Project</label>
+          <select id="upload-production"><option value="">Select a project…</option></select>
         </div>
 
-        <!-- STEP 3 : publication -->
-        <div id="upload-step3" class="step">
+        <div id="upload-content" style="display:none">
           <div class="info-box">
             <h3>🎬 Publication Process</h3>
             <p>Upload shot files au format <strong>Sequence_Shot.ext</strong> (ex : <em>101_0010.mov</em>)</p>
@@ -185,7 +173,6 @@
           </div>
 
           <button id="upload-publishBtn" class="btn-green" disabled>🚀 Publish Revisions</button>
-          <button id="upload-changeProjectBtn" class="btn-secondary" style="width:100%">Change Project</button>
         </div>
       </div>
     </div>
@@ -201,17 +188,12 @@
         <div id="download-status" class="status hidden"></div>
         <div id="download-debugInfo" class="debug-info hidden"></div>
 
-        <!-- STEP 2 : Sélection de la production -->
-        <div id="download-step2" class="step">
-          <div class="form-group">
-            <label for="download-production">Production</label>
-            <select id="download-production"><option value="">Sélectionner une production…</option></select>
-          </div>
-          <button id="download-selectProductionBtn" class="btn-primary" disabled>Sélectionner la production</button>
+        <div class="form-group">
+          <label for="download-production">Production</label>
+          <select id="download-production"><option value="">Sélectionner une production…</option></select>
         </div>
 
-        <!-- STEP 3 : Sélection étape et statut -->
-        <div id="download-step3" class="step">
+        <div id="download-content" style="display:none">
           <div class="info-box">
             <h3>📋 Que va faire cet outil ?</h3>
             <ul>
@@ -240,8 +222,6 @@
             <button id="download-commentsBtn" class="btn-primary" disabled>📄 CSV Only</button>
             <button id="download-allBtn" class="btn-green" disabled>📦 CSV + ZIP</button>
           </div>
-
-          <button id="download-changeProjectBtn" class="btn-secondary" style="width:100%;margin-top:10px">Change Project</button>
         </div>
       </div>
     </div>
@@ -254,11 +234,10 @@
       constructor() {
         this.apiUrl = '';
         this.accessToken = '';
-        this.currentTool = 'upload'; // 'upload' or 'download'
+        this.currentTool = 'upload';
         this.initLogin();
       }
 
-      /* ————————————— LOGIN ————————————— */
       initLogin() {
         this.modalUrl = document.getElementById('modal-kitsuUrl');
         this.modalEmail = document.getElementById('modal-email');
@@ -274,7 +253,6 @@
           i.addEventListener('keypress', e => { if (e.key === 'Enter') this.connect(); });
         });
 
-        // Check saved credentials
         const savedUrl = localStorage.getItem('kitsuUrl');
         const savedToken = localStorage.getItem('accessToken');
         if (savedUrl && savedToken) {
@@ -331,26 +309,19 @@
         location.reload();
       }
 
-      /* ————————————— APP INIT ————————————— */
       initApp() {
-        // Navigation
         document.getElementById('uploadTab').addEventListener('click', () => this.switchTool('upload'));
         document.getElementById('downloadTab').addEventListener('click', () => this.switchTool('download'));
         document.getElementById('navLogout').addEventListener('click', () => this.logout());
 
-        // Init both tools
         this.uploadTool = new UploadTool(this);
         this.downloadTool = new DownloadTool(this);
       }
 
       switchTool(tool) {
         this.currentTool = tool;
-
-        // Update tabs
         document.getElementById('uploadTab').classList.toggle('active', tool === 'upload');
         document.getElementById('downloadTab').classList.toggle('active', tool === 'download');
-
-        // Update sections
         document.getElementById('uploadTool').classList.toggle('active', tool === 'upload');
         document.getElementById('downloadTool').classList.toggle('active', tool === 'download');
       }
@@ -379,8 +350,7 @@
       }
 
       init() {
-        document.getElementById('upload-selectProductionBtn').addEventListener('click', () => this.selectProduction());
-        document.getElementById('upload-changeProjectBtn').addEventListener('click', () => this.activateStep(2));
+        document.getElementById('upload-production').addEventListener('change', () => this.onProductionChange());
         ['upload-episode', 'upload-stepType', 'upload-statusSelect'].forEach(id =>
           document.getElementById(id).addEventListener('change', () => this.checkReady())
         );
@@ -389,11 +359,18 @@
           this.checkReady();
         });
         document.getElementById('upload-publishBtn').addEventListener('click', () => this.processPublish());
-        document.getElementById('upload-production').addEventListener('change', e => {
-          document.getElementById('upload-selectProductionBtn').disabled = !e.target.value;
-        });
 
-        this.loadProductions().then(() => this.activateStep(2));
+        this.loadProductions();
+      }
+
+      async onProductionChange() {
+        const id = document.getElementById('upload-production').value;
+        if (!id) {
+          document.getElementById('upload-content').style.display = 'none';
+          this.currentProduction = null;
+          return;
+        }
+        await this.selectProduction(id);
       }
 
       showStatus(m, t) {
@@ -417,12 +394,6 @@
         document.getElementById('upload-progressBar').style.width = `${p * 100}%`;
       }
 
-      activateStep(n) {
-        document.querySelectorAll('#uploadTool .step').forEach(s => s.classList.remove('active'));
-        document.getElementById(`upload-step${n}`).classList.add('active');
-        this.updateProgress(n / 3);
-      }
-
       async loadProductions() {
         this.showStatus('Chargement projets…', 'info');
         const prods = await this.app.fetchJson('/api/data/projects');
@@ -432,10 +403,7 @@
         this.hideStatus();
       }
 
-      async selectProduction() {
-        const id = document.getElementById('upload-production').value;
-        if (!id) return;
-
+      async selectProduction(id) {
         this.showStatus('Chargement du projet…', 'info');
         this.currentProduction = await this.app.fetchJson(`/api/data/projects/${id}`);
 
@@ -448,7 +416,8 @@
         ]);
 
         this.showStatus(`Projet « ${this.currentProduction.name} » prêt`, 'success');
-        this.activateStep(3);
+        document.getElementById('upload-content').style.display = 'block';
+        this.updateProgress(1);
       }
 
       async loadEpisodes() {
@@ -459,14 +428,15 @@
       }
 
       async loadTaskTypes() {
-        this.taskTypes = await this.app.fetchJson('/api/data/task-types');
+        const allTypes = await this.app.fetchJson(`/api/data/projects/${this.currentProduction.id}/task-types`);
+        this.taskTypes = allTypes.filter(t => t.for_entity === 'Shot');
         const sel = document.getElementById('upload-stepType');
         sel.innerHTML = '<option value="">Select step…</option>';
         this.taskTypes.forEach(t => sel.append(new Option(t.name, t.id)));
       }
 
       async loadTaskStatuses() {
-        this.taskStatuses = await this.app.fetchJson('/api/data/task-status');
+        this.taskStatuses = await this.app.fetchJson(`/api/data/projects/${this.currentProduction.id}/task-status`);
         const sel = document.getElementById('upload-statusSelect');
         sel.innerHTML = '<option value="">Select status…</option>';
         this.taskStatuses.forEach(s => sel.append(new Option(s.name, s.id)));
@@ -637,19 +607,23 @@
       }
 
       init() {
-        document.getElementById('download-selectProductionBtn').addEventListener('click', () => this.selectProduction());
-        document.getElementById('download-changeProjectBtn').addEventListener('click', () => this.activateStep(2));
+        document.getElementById('download-production').addEventListener('change', () => this.onProductionChange());
         document.getElementById('download-commentsBtn').addEventListener('click', () => this.downloadComments());
         document.getElementById('download-allBtn').addEventListener('click', () => this.downloadAll());
-
-        document.getElementById('download-production').addEventListener('change', e => {
-          document.getElementById('download-selectProductionBtn').disabled = !e.target.value;
-        });
-
         document.getElementById('download-taskType').addEventListener('change', () => this.updateDownloadButtons());
         document.getElementById('download-taskStatus').addEventListener('change', () => this.updateDownloadButtons());
 
-        this.loadProductions().then(() => this.activateStep(2));
+        this.loadProductions();
+      }
+
+      async onProductionChange() {
+        const id = document.getElementById('download-production').value;
+        if (!id) {
+          document.getElementById('download-content').style.display = 'none';
+          this.currentProduction = null;
+          return;
+        }
+        await this.selectProduction(id);
       }
 
       updateDownloadButtons() {
@@ -687,12 +661,6 @@
         progress.style.width = `${percentage}%`;
       }
 
-      activateStep(stepNumber) {
-        document.querySelectorAll('#downloadTool .step').forEach(step => step.classList.remove('active'));
-        document.getElementById(`download-step${stepNumber}`).classList.add('active');
-        this.updateProgress(stepNumber);
-      }
-
       async loadProductions() {
         try {
           this.showStatus('Chargement des productions...', 'info');
@@ -711,10 +679,7 @@
         }
       }
 
-      async selectProduction() {
-        const productionId = document.getElementById('download-production').value;
-        if (!productionId) return;
-
+      async selectProduction(productionId) {
         try {
           this.showStatus('Chargement de la production...', 'info');
           this.currentProduction = await this.app.fetchJson(`/api/data/projects/${productionId}`);
@@ -726,7 +691,8 @@
             this.loadTaskStatuses()
           ]);
 
-          this.activateStep(3);
+          document.getElementById('download-content').style.display = 'block';
+          this.updateProgress(1);
         } catch (error) {
           this.showStatus(`Erreur : ${error.message}`, 'error');
         }
@@ -753,11 +719,11 @@
 
       async loadTaskTypes() {
         try {
-          const types = await this.app.fetchJson('/api/data/task-types');
-          this.taskTypes = types;
+          const types = await this.app.fetchJson(`/api/data/projects/${this.currentProduction.id}/task-types`);
+          this.taskTypes = types.filter(t => t.for_entity === 'Shot');
           const select = document.getElementById('download-taskType');
           select.innerHTML = '<option value="">Sélectionner une étape…</option>';
-          types.forEach(type => {
+          this.taskTypes.forEach(type => {
             const option = document.createElement('option');
             option.value = type.id;
             option.textContent = type.name;
@@ -771,7 +737,7 @@
 
       async loadTaskStatuses() {
         try {
-          const statuses = await this.app.fetchJson('/api/data/task-status');
+          const statuses = await this.app.fetchJson(`/api/data/projects/${this.currentProduction.id}/task-status`);
           this.taskStatuses = statuses;
           const select = document.getElementById('download-taskStatus');
           select.innerHTML = '<option value="">Sélectionner un statut…</option>';
@@ -819,10 +785,10 @@
           let filteredTasks = tasks;
           if (episodeId) {
             filteredTasks = tasks.filter(task => {
-              const shotRel = task.relationships.entity.data;
+              const shotRel = task.relationships?.entity?.data;
               if (!shotRel) return false;
               const shot = entityMap[shotRel.id];
-              if (!shot || !shot.relationships.source.data) return false;
+              if (!shot || !shot.relationships?.source?.data) return false;
               return shot.relationships.source.data.id === episodeId;
             });
           }
@@ -842,34 +808,34 @@
 
           const commentsData = [];
           filteredTasks.forEach(task => {
-            const relatedComments = (task.relationships.comments.data || []).map(rel => rel.id);
-            const taskEntityId = task.relationships.entity.data ? task.relationships.entity.data.id : null;
+            const relatedComments = (task.relationships?.comments?.data || []).map(rel => rel.id);
+            const taskEntityId = task.relationships?.entity?.data ? task.relationships.entity.data.id : null;
 
             relatedComments.forEach(commentId => {
               const comment = commentMap[commentId];
               if (!comment) return;
-              const attachmentIds = (comment.relationships['attachment-files'].data || []).map(rel => rel.id);
+              const attachmentIds = (comment.relationships?.['attachment-files']?.data || []).map(rel => rel.id);
               const attachments = attachmentIds.map(attId => attachmentMap[attId]).filter(Boolean);
 
               const shot = entityMap[taskEntityId];
-              const sequenceId = shot && shot.relationships.parent.data ? shot.relationships.parent.data.id : null;
-              const episodeEntityId = shot && shot.relationships.source.data ? shot.relationships.source.data.id : null;
+              const sequenceId = shot?.relationships?.parent?.data ? shot.relationships.parent.data.id : null;
+              const episodeEntityId = shot?.relationships?.source?.data ? shot.relationships.source.data.id : null;
               const sequence = sequenceId ? entityMap[sequenceId] : null;
               const episodeEntity = episodeEntityId ? entityMap[episodeEntityId] : null;
 
               commentsData.push({
                 taskId: task.id,
                 entityId: taskEntityId,
-                entityName: shot ? shot.attributes.name : 'Unknown',
-                episodeNumber: episodeEntity ? episodeEntity.attributes.name : '',
-                sequenceNumber: sequence ? sequence.attributes.name : '',
-                shotNumber: shot ? shot.attributes.name : '',
-                comment: comment.attributes.text || '',
+                entityName: shot?.attributes?.name || 'Unknown',
+                episodeNumber: episodeEntity?.attributes?.name || '',
+                sequenceNumber: sequence?.attributes?.name || '',
+                shotNumber: shot?.attributes?.name || '',
+                comment: comment.attributes?.text || '',
                 hasAttachment: attachments.length > 0 ? 'Oui' : 'Non',
-                attachments: attachments.map(att => ({ id: att.id, name: att.attributes.name })),
+                attachments: attachments.map(att => ({ id: att.id, name: att.attributes?.name })),
                 commentId: comment.id,
-                createdAt: comment.attributes.createdAt,
-                author: comment.attributes.person ? comment.attributes.person.full_name : 'Unknown'
+                createdAt: comment.attributes?.createdAt,
+                author: comment.attributes?.person?.full_name || 'Unknown'
               });
             });
           });
@@ -901,33 +867,103 @@
           this.showStatus(`Recherche des tâches… (offset ${offset})`, 'info');
 
           const url = `${this.app.apiUrl}/api/data/tasks` +
-            `?filter[project_id]=${this.currentProduction.id}` +
-            `&filter[task_type_id]=${taskTypeId}` +
-            `&filter[task_status_id]=${taskStatusId}` +
-            `&include=comments,comments.attachment-files,entity,entity.parent,entity.source` +
-            `&page[limit]=${limit}&page[offset]=${offset}`;
+            `?project_id=${this.currentProduction.id}` +
+            `&task_type_id=${taskTypeId}` +
+            `&task_status_id=${taskStatusId}` +
+            `&relations=true`;
 
           const response = await fetch(url, {
             headers: {
-              'Authorization': `Bearer ${this.app.accessToken}`,
-              'Accept': 'application/vnd.api+json'
+              'Authorization': `Bearer ${this.app.accessToken}`
             }
           });
 
           if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
 
-          const payload = await response.json();
-          const data = payload.data || [];
-          const included = payload.included || [];
+          const data = await response.json();
+
+          if (!Array.isArray(data)) {
+            console.error('Format de réponse inattendu:', data);
+            break;
+          }
 
           allTasks = allTasks.concat(data);
-          allIncluded = allIncluded.concat(included);
 
           if (data.length < limit) break;
           offset += limit;
         }
 
-        return { tasks: allTasks, included: allIncluded };
+        // Load comments and attachments for all tasks
+        const allComments = [];
+        const allAttachments = [];
+        const allEntities = new Map();
+
+        for (const task of allTasks) {
+          try {
+            const comments = await this.app.fetchJson(`/api/data/tasks/${task.id}/comments`);
+            comments.forEach(c => {
+              allComments.push({ type: 'comments', id: c.id, attributes: c, relationships: { 'attachment-files': { data: [] } } });
+
+              if (c.attachment_files) {
+                c.attachment_files.forEach(att => {
+                  allAttachments.push({ type: 'attachment-files', id: att.id, attributes: att });
+                  allComments[allComments.length - 1].relationships['attachment-files'].data.push({ id: att.id });
+                });
+              }
+            });
+
+            if (task.entity_id) {
+              const entity = await this.app.fetchJson(`/api/data/entities/${task.entity_id}`);
+              allEntities.set(entity.id, {
+                type: 'entities',
+                id: entity.id,
+                attributes: entity,
+                relationships: {
+                  parent: { data: entity.parent_id ? { id: entity.parent_id } : null },
+                  source: { data: entity.source_id ? { id: entity.source_id } : null }
+                }
+              });
+
+              if (entity.parent_id && !allEntities.has(entity.parent_id)) {
+                const parent = await this.app.fetchJson(`/api/data/entities/${entity.parent_id}`);
+                allEntities.set(parent.id, {
+                  type: 'entities',
+                  id: parent.id,
+                  attributes: parent,
+                  relationships: {
+                    parent: { data: parent.parent_id ? { id: parent.parent_id } : null },
+                    source: { data: parent.source_id ? { id: parent.source_id } : null }
+                  }
+                });
+              }
+
+              if (entity.source_id && !allEntities.has(entity.source_id)) {
+                const source = await this.app.fetchJson(`/api/data/entities/${entity.source_id}`);
+                allEntities.set(source.id, {
+                  type: 'entities',
+                  id: source.id,
+                  attributes: source,
+                  relationships: {}
+                });
+              }
+            }
+          } catch (e) {
+            console.error(`Erreur chargement commentaires pour tâche ${task.id}:`, e);
+          }
+        }
+
+        const tasksWithRelations = allTasks.map(task => ({
+          ...task,
+          relationships: {
+            entity: { data: task.entity_id ? { id: task.entity_id } : null },
+            comments: { data: allComments.filter(c => c.attributes.object_id === task.id).map(c => ({ id: c.id })) }
+          }
+        }));
+
+        return {
+          tasks: tasksWithRelations,
+          included: [...allComments, ...allAttachments, ...Array.from(allEntities.values())]
+        };
       }
 
       generateCommentsCSV(commentsData) {
@@ -1027,7 +1063,6 @@
       }
     }
 
-    // Initialize app
     document.addEventListener('DOMContentLoaded', () => {
       new KitsuTools();
     });
