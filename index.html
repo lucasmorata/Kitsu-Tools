@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Kitsu Publish Revision</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#667eea,#764ba2)}
+    #loginModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:1000}
+    #loginModal .modal-content{background:#fff;padding:20px;border-radius:8px;width:300px;box-shadow:0 8px 16px rgba(0,0,0,0.2)}
+    #loginModal h2{text-align:center;margin-bottom:15px;font-size:18px;color:#333}
+    .form-group{margin-bottom:10px}
+    label{display:block;font-size:13px;color:#555;margin-bottom:4px}
+    input,select,textarea{width:100%;padding:8px;font-size:13px;border:1px solid #ccc;border-radius:4px;background:#fff;transition:border-color .3s}
+    textarea{resize:vertical;min-height:80px}
+    button{cursor:pointer;border:none}
+    #loginModal button{width:100%;padding:8px;margin-top:8px;background:#667eea;color:#fff;border-radius:6px;box-shadow:0 2px 4px rgba(0,0,0,0.2);transition:background .2s}
+    #loginModal button:hover{background:#5563c1}
+    #appContainer{display:none;min-height:100vh;display:flex;align-items:center;justify-content:center}
+    .container{background:#fff;border-radius:10px;box-shadow:0 20px 40px rgba(0,0,0,0.1);padding:20px;width:500px;max-width:95vw}
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+    .header h1{font-size:20px;color:#333}
+    .primary-small{padding:8px 16px;font-size:14px;background:#667eea;border-radius:6px;color:#fff;box-shadow:0 2px 4px rgba(0,0,0,0.2);transition:background .2s,transform .1s}
+    .primary-small:hover{background:#5563c1;transform:translateY(-1px)}
+    .primary-small:disabled{background:#ccc;color:#666;cursor:not-allowed;box-shadow:none}
+    .btn-green{padding:8px 16px;font-size:14px;background:#28a745;border-radius:6px;color:#fff;box-shadow:0 2px 4px rgba(0,0,0,0.2);transition:background .2s,transform .1s}
+    .btn-green:hover{background:#218838;transform:translateY(-1px)}
+    .btn-green:disabled{background:#ccc;color:#666;cursor:not-allowed;box-shadow:none}
+    .logout-btn{padding:6px 12px;font-size:13px;background:#dc3545;border-radius:6px;color:#fff;box-shadow:0 2px 4px rgba(0,0,0,0.2);transition:background .2s}
+    .logout-btn:hover{background:#c82333}
+    .progress{width:100%;height:5px;background:#e1e5e9;border-radius:3px;margin-bottom:15px;overflow:hidden}
+    .progress-bar{height:100%;background:linear-gradient(135deg,#667eea,#764ba2);transition:width .3s;width:0}
+    .status{padding:8px;border-radius:6px;margin-bottom:12px;text-align:center;font-size:13px}
+    .status.success{background:#d4edda;color:#155724;border:1px solid #c3e6cb}
+    .status.error{background:#f8d7da;color:#721c24;border:1px solid #f5c6cb}
+    .status.info{background:#d1ecf1;color:#0c5460;border:1px solid #bee5eb}
+    .hidden{display:none}
+    .step{opacity:.5;pointer-events:none;transition:opacity .3s}
+    .step.active{opacity:1;pointer-events:auto}
+    .upload-progress{width:100%;height:8px;background:#e1e5e9;border-radius:4px;overflow:hidden;margin:10px 0;display:none}
+    .upload-progress-bar{width:0;height:100%;background:#28a745;transition:width .3s}
+    .file-info{background:#f8f9fa;padding:8px;border-radius:4px;font-size:12px;margin-top:5px;display:none}
+    .debug-info{background:#f8f9fa;padding:8px;border-radius:4px;margin-top:12px;font-size:12px;color:#666;max-height:150px;overflow-y:auto;white-space:pre-wrap}
+    .info-box{background:#e7f3ff;border:1px solid #b3d9ff;border-radius:6px;padding:12px;margin-bottom:12px;font-size:13px;color:#0066cc}
+    .info-box h3{font-size:14px;margin-bottom:8px}
+    .btn-loading{background:#999!important;position:relative}
+    .btn-loading::after{content:'';position:absolute;top:50%;left:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid transparent;border-top:2px solid #fff;border-radius:50%;animation:spin 1s linear infinite}
+    @keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+    small{font-size:11px;color:#666}
+  </style>
+</head>
+<body>
+
+  <!-- —————————————————— MODAL LOGIN —————————————————— -->
+  <div id="loginModal">
+    <div class="modal-content">
+      <h2>Connexion Kitsu</h2>
+      <div class="form-group">
+        <label for="modal-kitsuUrl">Kitsu URL</label>
+        <input type="url" id="modal-kitsuUrl" placeholder="https://your-kitsu.com"/>
+      </div>
+      <div class="form-group">
+        <label for="modal-email">Email</label>
+        <input type="email" id="modal-email" placeholder="you@example.com"/>
+      </div>
+      <div class="form-group">
+        <label for="modal-password">Password</label>
+        <input type="password" id="modal-password" placeholder="Your password"/>
+      </div>
+      <button id="modal-connectBtn">Log In</button>
+      <div id="modal-status" class="status hidden"></div>
+    </div>
+  </div>
+
+  <!-- ———————————————————— APP ———————————————————— -->
+  <div id="appContainer">
+    <div class="container">
+      <div class="header">
+        <h1>🚀 Kitsu Publish Revision</h1>
+        <div>
+          <button id="changeProjectBtn" class="primary-small" style="display:none;">Change Project</button>
+          <button id="resetBtn" class="logout-btn">Logout</button>
+        </div>
+      </div>
+
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="status" class="status hidden"></div>
+      <div id="uploadProgress" class="upload-progress"><div id="uploadProgressBar" class="upload-progress-bar"></div></div>
+
+      <!-- STEP 2 : choix projet -->
+      <div id="step2" class="step">
+        <div class="form-group">
+          <label for="production">Project</label>
+          <select id="production"><option value="">Select a project…</option></select>
+        </div>
+        <button id="selectProductionBtn" class="primary-small" disabled>Select Project</button>
+      </div>
+
+      <!-- STEP 3 : publication -->
+      <div id="step3" class="step">
+        <div class="info-box">
+          <h3>🎬 Publication Process :</h3>
+          <p>Upload shot files au format <strong>Sequence_Shot.ext</strong> (ex : <em>101_0010.mov</em>)</p>
+          <p>Contact Lucas Morata for any questions.</p>
+        </div>
+
+        <div class="form-group" style="display:flex;gap:8px">
+          <div style="flex:1">
+            <label for="episode">Episode (opt.)</label>
+            <select id="episode"><option value="">All episodes</option></select>
+          </div>
+          <div style="flex:1">
+            <label for="stepType">Task Type</label>
+            <select id="stepType"><option value="">Select step…</option></select>
+          </div>
+          <div style="flex:1">
+            <label for="statusSelect">Status</label>
+            <select id="statusSelect"><option value="">Select status…</option></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="shotFile">Shot Files<br/><small>Format : <em>Sequence_Shot.ext</em></small></label>
+          <input type="file" id="shotFile" multiple/>
+          <div id="fileInfo" class="file-info"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="comment">Comment</label>
+          <textarea id="comment" placeholder="Description de ces révisions..."></textarea>
+        </div>
+
+        <button id="publishBtn" class="btn-green" disabled>🚀 Publish Revisions</button>
+      </div>
+
+      <div id="debugInfo" class="debug-info"></div>
+    </div>
+  </div>
+
+  <script>
+    class KitsuPublishRevision {
+      constructor() {
+        this.apiUrl = '';
+        this.accessToken = '';
+        this.currentProduction = null;
+        this.episodes = [];
+        this.sequences = [];
+        this.taskTypes = [];
+        this.taskStatuses = [];
+        this.shots = [];
+        this.isUploading = false;
+        this.initModal();
+      }
+
+      /* ————————————— LOGIN MODAL ————————————— */
+      initModal() {
+        this.modalUrl     = document.getElementById('modal-kitsuUrl');
+        this.modalEmail   = document.getElementById('modal-email');
+        this.modalPass    = document.getElementById('modal-password');
+        this.modalBtn     = document.getElementById('modal-connectBtn');
+        this.modalStatus  = document.getElementById('modal-status');
+        this.loginModal   = document.getElementById('loginModal');
+        this.appContainer = document.getElementById('appContainer');
+
+        this.modalBtn.addEventListener('click', () => this.modalConnect());
+        [this.modalUrl, this.modalEmail, this.modalPass].forEach(i => {
+          i.addEventListener('keypress', e => { if (e.key === 'Enter') this.modalConnect(); });
+        });
+
+        const savedUrl   = localStorage.getItem('kitsuUrl');
+        const savedToken = localStorage.getItem('accessToken');
+        if (savedUrl && savedToken) {
+          this.apiUrl      = savedUrl;
+          this.accessToken = savedToken;
+          this.loginModal.style.display   = 'none';
+          this.appContainer.style.display = 'flex';
+          this.initApp();
+        }
+      }
+
+      async modalConnect() {
+        const url   = this.modalUrl.value.trim();
+        const email = this.modalEmail.value.trim();
+        const pass  = this.modalPass.value.trim();
+        if (!url || !email || !pass)
+          return this.showModalStatus('Remplis tous les champs', 'error');
+
+        this.apiUrl = url.replace(/\/$/, '');
+        this.showModalStatus('Connexion…', 'info');
+        try {
+          const fd = new FormData();
+          fd.append('email', email);
+          fd.append('password', pass);
+          const r = await fetch(`${this.apiUrl}/api/auth/login`, { method:'POST', body:fd });
+          if (!r.ok) throw new Error(await r.text());
+          this.accessToken = (await r.json()).access_token;
+          localStorage.setItem('kitsuUrl', this.apiUrl);
+          localStorage.setItem('accessToken', this.accessToken);
+          this.loginModal.style.display   = 'none';
+          this.appContainer.style.display = 'flex';
+          this.initApp();
+        } catch (e) {
+          this.showModalStatus(`Erreur : ${e.message}`, 'error');
+        }
+      }
+      showModalStatus(msg,t='info'){this.modalStatus.textContent=msg;this.modalStatus.className=`status ${t}`;this.modalStatus.classList.remove('hidden');}
+
+      /* ————————————— APP INIT ————————————— */
+      initApp() {
+        document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+        document.getElementById('changeProjectBtn').addEventListener('click', () => this.activateStep(2));
+        document.getElementById('selectProductionBtn').addEventListener('click', () => this.selectProduction());
+        ['episode','stepType','statusSelect'].forEach(id =>
+          document.getElementById(id).addEventListener('change', () => this.checkReady())
+        );
+        document.getElementById('shotFile').addEventListener('change', e => {
+          this.showFileInfo(e.target.files);
+          this.checkReady();
+        });
+        document.getElementById('publishBtn').addEventListener('click', () => this.processPublish());
+        document.getElementById('production').addEventListener('change', e => {
+          document.getElementById('selectProductionBtn').disabled = !e.target.value;
+        });
+        this.loadProductions().then(() => this.activateStep(2));
+      }
+
+      /* ————————————— RESET ————————————— */
+      reset() {
+        this.apiUrl=''; this.accessToken='';
+        localStorage.removeItem('kitsuUrl'); localStorage.removeItem('accessToken');
+        location.reload(); /* plus simple */
+      }
+
+      /* ————————————— UTILITAIRES UI ————————————— */
+      showStatus(m,t){const s=document.getElementById('status');s.innerHTML=m;s.className=`status ${t}`;s.classList.remove('hidden');}
+      hideStatus(){document.getElementById('status').classList.add('hidden');}
+      showFileInfo(f){const i=document.getElementById('fileInfo');i.textContent='📁 '+Array.from(f).map(x=>x.name).join(', ');i.classList.remove('hidden');}
+      updateProgress(p){document.getElementById('progressBar').style.width=`${p*100}%`;}
+      activateStep(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));document.getElementById(`step${n}`).classList.add('active');document.getElementById('changeProjectBtn').style.display=n===3?'inline-block':'none';this.updateProgress(n/3);}
+
+      /* ————————————— CHARGEMENT DONNÉES ————————————— */
+      async fetchJson(path){const r=await fetch(`${this.apiUrl}${path}`,{headers:{Authorization:`Bearer ${this.accessToken}`}});if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json();}
+      async loadProductions(){
+        this.showStatus('Chargement projets…','info');
+        const prods = await this.fetchJson('/api/data/projects');
+        const sel = document.getElementById('production');
+        sel.innerHTML='<option value="">Select a project…</option>';
+        prods.forEach(p=>sel.append(new Option(p.name,p.id)));
+        this.hideStatus();
+      }
+      async selectProduction(){
+        const id=document.getElementById('production').value;if(!id)return;
+        this.showStatus('Chargement du projet…','info');
+        this.currentProduction = await this.fetchJson(`/api/data/projects/${id}`);
+        await Promise.all([
+          this.loadEpisodes(),
+          this.loadTaskTypes(),
+          this.loadTaskStatuses(),
+          this.loadSequences(),
+          this.loadShots()
+        ]);
+        this.showStatus(`Projet « ${this.currentProduction.name} » prêt`,'success');
+        this.activateStep(3);
+      }
+      async loadEpisodes(){
+        this.episodes = await this.fetchJson(`/api/data/projects/${this.currentProduction.id}/episodes`);
+        const sel=document.getElementById('episode');sel.innerHTML='<option value="">All episodes</option>';
+        this.episodes.forEach(e=>sel.append(new Option(e.name,e.id)));
+      }
+      async loadTaskTypes(){
+        this.taskTypes = await this.fetchJson('/api/data/task-types');
+        const sel=document.getElementById('stepType');sel.innerHTML='<option value="">Select step…</option>';
+        this.taskTypes.forEach(t=>sel.append(new Option(t.name,t.id)));
+      }
+      async loadTaskStatuses(){
+        this.taskStatuses = await this.fetchJson('/api/data/task-status');
+        const sel=document.getElementById('statusSelect');sel.innerHTML='<option value="">Select status…</option>';
+        this.taskStatuses.forEach(s=>sel.append(new Option(s.name,s.id)));
+      }
+      async loadSequences(){this.sequences = await this.fetchJson(`/api/data/projects/${this.currentProduction.id}/sequences`);}
+      async loadShots(){this.shots = await this.fetchJson(`/api/data/projects/${this.currentProduction.id}/shots`);}
+
+      /* ————————————— PUBLISH ————————————— */
+      checkReady(){
+        const ok = !!document.getElementById('production').value && document.getElementById('shotFile').files.length;
+        document.getElementById('publishBtn').disabled = !ok || this.isUploading;
+      }
+
+async processPublish() {
+  const files = Array.from(document.getElementById('shotFile').files);
+  if (this.isUploading || !files.length) return;
+
+  /* ——— mise en place de l’UI ——— */
+  this.isUploading = true;
+  const btn = document.getElementById('publishBtn');
+  btn.classList.add('btn-loading');
+  btn.disabled = true;
+
+  /* ——— boucle de publication ——— */
+  this.failures = [];
+  let done   = 0;
+  const total = files.length;
+
+  for (const f of files) {
+    await this.doPublish(f);
+    this.updateProgress(++done / total);   // barre : 0 → 1
+  }
+
+  /* ——— fin du process ——— */
+  btn.classList.remove('btn-loading');
+  this.isUploading = false;
+
+  /* ——— récapitulatif ——— */
+  const successes = total - this.failures.length;
+  let   msg       = `${successes}/${total} publié${total > 1 ? 's' : ''}`;
+
+  let   type      = 'success';
+  if (this.failures.length) {
+    msg += `<br>Échecs : ${this.failures.join(' ; ')}`;
+    type = 'error';
+  }
+
+  this.showStatus(msg, type);
+  this.checkReady();
+}
+
+      /* ———— DO PUBLISH ———— */
+      async doPublish(file){
+        /* ===== découpe nom fichier ===== */
+        const base=file.name.replace(/\.[^.]+$/,'');
+        const idx = base.lastIndexOf('_');
+        if(idx<0){this.failures.push(`${file.name} (nom incorrect)`);return;}
+        const seqName=base.slice(0,idx), shotName=base.slice(idx+1);
+
+        /* épisode choisi (optionnel) */
+        const episodeId=document.getElementById('episode').value||null;
+
+        /* ===== trouver séquence ===== */
+        const seqObj=this.sequences.find(s=>{
+          /* si épisode filtré, la séquence doit appartenir à cet épisode :
+             certains dump API mettent l’info dans episode_id, d’autres via parent_id */
+          if(episodeId && String(s.episode_id)!==episodeId && String(s.parent_id)!==episodeId) return false;
+          const n=String(s.name||s.code||'');
+          return n===seqName || n.replace(/^0+/,'')===seqName.replace(/^0+/,'');
+        });
+        if(!seqObj){this.failures.push(`${file.name} (séquence introuvable)`);return;}
+
+        /* ===== trouver shot (NE PLUS filtrer par épisode) ===== */
+        const shotObj=this.shots.find(s=>{
+          const n=String(s.name||s.code||'');
+          const sid=s.sequence_id||s.parent_id;          // lien vers séquence
+          return sid===seqObj.id && (n===shotName || n.replace(/^0+/,'')===shotName.replace(/^0+/,''));
+        });
+        if(!shotObj){this.failures.push(`${file.name} (shot introuvable)`);return;}
+
+        /* ——— Task ——— */
+        let task=null;
+        const stepId=document.getElementById('stepType').value;
+        const statusId=document.getElementById('statusSelect').value;
+        const commentTxt=document.getElementById('comment').value.trim();
+        try{
+          const r=await this.fetchJson(`/api/data/tasks?entity_id=${shotObj.id}&task_type_id=${stepId}`);
+          task=r.length?r[0]:null;
+          if(!task){
+            const cr=await fetch(`${this.apiUrl}/api/data/tasks`,{
+              method:'POST',
+              headers:{Authorization:`Bearer ${this.accessToken}`,'Content-Type':'application/json'},
+              body:JSON.stringify({project_id:this.currentProduction.id,entity_id:shotObj.id,task_type_id:stepId,task_status_id:statusId})
+            });
+            if(!cr.ok)throw new Error('création tâche');task=await cr.json();
+          }
+        }catch(e){this.failures.push(`${file.name} (erreur tâche)`);return;}
+
+        /* ——— Révision n° ——— */
+        let revision=1;
+        try{
+          const prev=await this.fetchJson(`/api/data/preview-files?task_id=${task.id}`);
+          if(prev.length)revision=Math.max(...prev.map(p=>p.revision||0))+1;
+        }catch(_){}
+        const ext=file.name.split('.').pop();
+        const revName=`${seqName}_${shotName}_v${String(revision).padStart(3,'0')}.${ext}`;
+
+        /* ——— Commentaire ——— */
+        let comment;
+        try{
+          const cr=await fetch(`${this.apiUrl}/api/actions/tasks/${task.id}/comment`,{
+            method:'POST',headers:{Authorization:`Bearer ${this.accessToken}`,'Content-Type':'application/json'},
+            body:JSON.stringify({task_status_id:statusId,comment:commentTxt||`Révision ${revision}`})
+          });
+          if(!cr.ok)throw new Error(await cr.text());comment=await cr.json();
+        }catch(e){this.failures.push(`${file.name} (comment)`);return;}
+
+        /* ——— Préview ——— */
+        try{
+          const fd=new FormData();fd.append('file',file,revName);
+          const add=await fetch(`${this.apiUrl}/api/actions/tasks/${task.id}/comments/${comment.id}/add-preview`,{
+            method:'POST',headers:{Authorization:`Bearer ${this.accessToken}`},body:fd});
+          if(!add.ok)throw new Error(await add.text());
+          const prev=await add.json();
+          const fd2=new FormData();fd2.append('file',file,revName);
+          await fetch(`${this.apiUrl}/api/pictures/preview-files/${prev.id}`,{
+            method:'POST',headers:{Authorization:`Bearer ${this.accessToken}`},body:fd2});
+          await fetch(`${this.apiUrl}/api/actions/preview-files/${prev.id}/set-main-preview`,{
+            method:'PUT',headers:{Authorization:`Bearer ${this.accessToken}`,'Content-Type':'application/json'}});
+        }catch(e){this.failures.push(`${file.name} (upload)`);return;}
+
+        this.showStatus(`✅ ${file.name} publié (v${revision})`,'success');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded',()=>new KitsuPublishRevision());
+  </script>
+</body>
+</html>

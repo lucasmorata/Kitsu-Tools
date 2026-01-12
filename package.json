@@ -1,0 +1,66 @@
+{
+  "name": "kitsu-csv-downloader",
+  "version": "1.0.0",
+  "description": "Outil pour télécharger les CSV depuis l'API Kitsu de CGWire",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "NODE_ENV=development electron .",
+    "build": "electron-builder",
+    "build-win": "electron-builder --win",
+    "build-mac": "electron-builder --mac",
+    "build-linux": "electron-builder --linux",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --publish=never",
+    "package-win": "electron-packager . AttendanceApp --platform=win32 --arch=x64 --out=build --overwrite"
+  },
+  "keywords": [
+    "kitsu",
+    "cgwire",
+    "csv",
+    "download",
+    "pipeline",
+    "animation"
+  ],
+  "author": "Votre Nom",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^22.0.0",
+    "electron-builder": "^24.0.0",
+    "electron-packager": "^17.1.2"
+  },
+  "dependencies": {
+    "node-fetch": "^2.6.7"
+  },
+  "build": {
+    "appId": "com.yourcompany.kitsu-csv-downloader",
+    "productName": "Kitsu CSV Downloader",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "package.json",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.icns"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
