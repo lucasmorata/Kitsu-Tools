@@ -134,6 +134,11 @@
         <div class="progress"><div class="progress-bar" id="upload-progressBar"></div></div>
         <div id="upload-status" class="status hidden"></div>
 
+        <div id="upload-initial-info" class="info-box">
+          <h3>👋 Commencer</h3>
+          <p>Sélectionnez un projet ci-dessous pour commencer à uploader vos révisions.</p>
+        </div>
+
         <div class="form-group">
           <label for="upload-production">Project</label>
           <select id="upload-production"><option value="">Select a project…</option></select>
@@ -187,6 +192,11 @@
         <div class="progress"><div class="progress-bar" id="download-progressBar"></div></div>
         <div id="download-status" class="status hidden"></div>
         <div id="download-debugInfo" class="debug-info hidden"></div>
+
+        <div id="download-initial-info" class="info-box">
+          <h3>👋 Commencer</h3>
+          <p>Sélectionnez une production ci-dessous pour télécharger les commentaires.</p>
+        </div>
 
         <div class="form-group">
           <label for="download-production">Production</label>
@@ -367,9 +377,11 @@
         const id = document.getElementById('upload-production').value;
         if (!id) {
           document.getElementById('upload-content').style.display = 'none';
+          document.getElementById('upload-initial-info').style.display = 'block';
           this.currentProduction = null;
           return;
         }
+        document.getElementById('upload-initial-info').style.display = 'none';
         await this.selectProduction(id);
       }
 
@@ -620,9 +632,11 @@
         const id = document.getElementById('download-production').value;
         if (!id) {
           document.getElementById('download-content').style.display = 'none';
+          document.getElementById('download-initial-info').style.display = 'block';
           this.currentProduction = null;
           return;
         }
+        document.getElementById('download-initial-info').style.display = 'none';
         await this.selectProduction(id);
       }
 
