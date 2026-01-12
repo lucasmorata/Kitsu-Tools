@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Kitsu Comments & Attachments Downloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            width: 600px;
+            max-width: 90vw;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-bottom: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: 500;
+            word-break: break-word;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .step {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .step.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .progress {
+            width: 100%;
+            height: 6px;
+            background: #e1e5e9;
+            border-radius: 3px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+        .debug-info {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 12px;
+            color: #666;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .download-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .download-options button {
+            flex: 1;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: #0066cc;
+        }
+
+        .info-box h3 {
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+        }
+    </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💬 Kitsu Comments & Attachments Downloader</h1>
+
+    <div class="progress">
+      <div class="progress-bar" id="progressBar"></div>
+      <div id="progressText" style="text-align:center; font-size:14px; margin-top:5px; color:#444;"></div>
+    </div>
+
+    <div id="status" class="status hidden"></div>
+    <div id="debugInfo" class="debug-info hidden"></div>
+
+    <!-- Étape 1 : Connexion -->
+    <div id="step1" class="step active">
+      <div class="form-group">
+        <label for="kitsuUrl">URL Kitsu :</label>
+        <input type="url" id="kitsuUrl" placeholder="https://votre-kitsu.com" value="https://kitsu.cg-wire.com" />
+      </div>
+      <div class="form-group">
+        <label for="email">Email :</label>
+        <input type="email" id="email" placeholder="votre@email.com" />
+      </div>
+      <div class="form-group">
+        <label for="password">Mot de passe :</label>
+        <input type="password" id="password" placeholder="Votre mot de passe" />
+      </div>
+      <button id="connectBtn">Se connecter</button>
+    </div>
+
+    <!-- Étape 2 : Sélection de la production -->
+    <div id="step2" class="step">
+      <div class="form-group">
+        <label for="production">Production :</label>
+        <select id="production">
+          <option value="">Sélectionner une production…</option>
+        </select>
+      </div>
+      <button id="selectProductionBtn" disabled>Sélectionner la production</button>
+    </div>
+
+    <!-- Étape 3 : Sélection étape et statut -->
+    <div id="step3" class="step">
+      <div class="info-box">
+        <h3>📋 Que va faire cet outil ?</h3>
+        <ul>
+          <li>Télécharger un CSV avec tous les commentaires du statut choisi</li>
+          <li>Créer un dossier ZIP avec les pièces jointes, organisées par shot</li>
+          <li>Format CSV : N° Episode, N° Sequence, N° Shot, Commentaire, Pièce jointe (oui/non)</li>
+        </ul>
+      </div>
+
+      <div class="form-group">
+        <label for="episode">Épisode (optionnel) :</label>
+        <select id="episode">
+          <option value="">Tous les épisodes</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="taskType">Étape/Département :</label>
+        <select id="taskType">
+          <option value="">Sélectionner une étape…</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="taskStatus">Statut :</label>
+        <select id="taskStatus">
+          <option value="">Sélectionner un statut…</option>
+        </select>
+      </div>
+
+      <div class="download-options">
+        <button id="downloadCommentsBtn" disabled>📄 Télécharger CSV Commentaires</button>
+        <button id="downloadAllBtn" disabled>📦 Télécharger Tout (CSV + ZIP)</button>
+      </div>
+
+      <button id="resetBtn" style="background: #6c757d; margin-top: 10px;">Recommencer</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    class KitsuCommentsDownloader {
+      constructor() {
+        this.apiUrl = '';
+        this.accessToken = '';
+        this.currentProduction = null;
+        this.taskTypes = [];
+        this.taskStatuses = [];
+        this.episodes = [];
+        this.initEventListeners();
+      }
+
+      initEventListeners() {
+        document.getElementById('connectBtn').addEventListener('click', () => this.connect());
+        document.getElementById('selectProductionBtn').addEventListener('click', () => this.selectProduction());
+        document.getElementById('downloadCommentsBtn').addEventListener('click', () => this.downloadComments());
+        document.getElementById('downloadAllBtn').addEventListener('click', () => this.downloadAll());
+        document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+
+        document.getElementById('production').addEventListener('change', e => {
+          document.getElementById('selectProductionBtn').disabled = !e.target.value;
+        });
+
+        document.getElementById('taskType').addEventListener('change', () => this.updateDownloadButtons());
+        document.getElementById('taskStatus').addEventListener('change', () => this.updateDownloadButtons());
+      }
+
+      updateDownloadButtons() {
+        const taskType = document.getElementById('taskType').value;
+        const taskStatus = document.getElementById('taskStatus').value;
+        const canDownload = taskType && taskStatus;
+        document.getElementById('downloadCommentsBtn').disabled = !canDownload;
+        document.getElementById('downloadAllBtn').disabled = !canDownload;
+      }
+
+      showStatus(message, type) {
+        const status = document.getElementById('status');
+        status.textContent = message;
+        status.className = `status ${type}`;
+        status.classList.remove('hidden');
+      }
+
+      showDebug(message) {
+        const debug = document.getElementById('debugInfo');
+        debug.textContent = message;
+        debug.classList.remove('hidden');
+      }
+
+      hideStatus() {
+        document.getElementById('status').classList.add('hidden');
+      }
+
+      hideDebug() {
+        document.getElementById('debugInfo').classList.add('hidden');
+      }
+
+      updateProgress(step) {
+        const progress = document.getElementById('progressBar');
+        const percentage = (step / 3) * 100;
+        progress.style.width = `${percentage}%`;
+      }
+
+      activateStep(stepNumber) {
+        document.querySelectorAll('.step').forEach(step => step.classList.remove('active'));
+        document.getElementById(`step${stepNumber}`).classList.add('active');
+        this.updateProgress(stepNumber);
+      }
+
+      async connect() {
+        const url = document.getElementById('kitsuUrl').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value.trim();
+
+        if (!url || !email || !password) {
+          this.showStatus('Veuillez remplir tous les champs', 'error');
+          return;
+        }
+
+        this.apiUrl = url.endsWith('/') ? url.slice(0, -1) : url;
+
+        try {
+          this.showStatus('Connexion en cours...', 'info');
+          this.hideDebug();
+
+          const formData = new FormData();
+          formData.append('email', email);
+          formData.append('password', password);
+
+          const response = await fetch(`${this.apiUrl}/api/auth/login`, {
+            method: 'POST',
+            body: formData
+          });
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Erreur ${response.status} : ${errorText}`);
+          }
+
+          const data = await response.json();
+          if (!data.access_token) throw new Error('Token d\'accès non reçu');
+
+          this.accessToken = data.access_token;
+          this.showStatus('Connexion réussie !', 'success');
+          await this.loadProductions();
+          this.activateStep(2);
+        } catch (error) {
+          console.error('Erreur de connexion :', error);
+          this.showStatus(`Erreur de connexion : ${error.message}`, 'error');
+        }
+      }
+
+      async loadProductions() {
+        try {
+          this.showStatus('Chargement des productions...', 'info');
+          const response = await fetch(`${this.apiUrl}/api/data/projects`, {
+            headers: {
+              'Authorization': `Bearer ${this.accessToken}`,
+              'Content-Type': 'application/json'
+            }
+          });
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Erreur ${response.status} : ${errorText}`);
+          }
+
+          const productions = await response.json();
+          const select = document.getElementById('production');
+          select.innerHTML = '<option value="">Sélectionner une production…</option>';
+
+          productions.forEach(prod => {
+            const option = document.createElement('option');
+            option.value = prod.id;
+            option.textContent = prod.name;
+            select.appendChild(option);
+          });
+
+          this.hideStatus();
+        } catch (error) {
+          console.error('Erreur lors du chargement des productions :', error);
+          this.showStatus(`Erreur : ${error.message}`, 'error');
+        }
+      }
+
+      async selectProduction() {
+        const productionId = document.getElementById('production').value;
+        if (!productionId) return;
+
+        try {
+          this.showStatus('Chargement de la production...', 'info');
+          const response = await fetch(`${this.apiUrl}/api/data/projects/${productionId}`, {
+            headers: { 'Authorization': `Bearer ${this.accessToken}` }
+          });
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Erreur ${response.status} : ${errorText}`);
+          }
+
+          this.currentProduction = await response.json();
+          this.showStatus(`Production « ${this.currentProduction.name} » sélectionnée`, 'success');
+
+          // Charger épisodes, types et statuts en parallèle
+          await Promise.all([
+            this.loadEpisodes(),
+            this.loadTaskTypes(),
+            this.loadTaskStatuses()
+          ]);
+
+          this.activateStep(3);
+        } catch (error) {
+          console.error('Erreur lors de la sélection de la production :', error);
+          this.showStatus(`Erreur : ${error.message}`, 'error');
+        }
+      }
+
+      async loadEpisodes() {
+        if (!this.currentProduction) return;
+
+        try {
+          this.showStatus('Chargement des épisodes...', 'info');
+          const response = await fetch(`${this.apiUrl}/api/data/projects/${this.currentProduction.id}/episodes`, {
+            headers: { 'Authorization': `Bearer ${this.accessToken}` }
+          });
+          if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Erreur ${response.status} : ${errorText}`);
+          }
+          const episodes = await response.json();
+          this.episodes = episodes;
+          const select = document.getElementById('episode');
+          select.innerHTML = '<option value="">Tous les épisodes</option>';
+          episodes.forEach(ep => {
+            const option = document.createElement('option');
+            option.value = ep.id;
+            option.textContent = ep.name;
+            select.appendChild(option);
+          });
+          this.hideStatus();
+        } catch (error) {
+          console.error('Erreur lors du chargement des épisodes :', error);
+          this.showStatus(`Erreur : ${error.message}`, 'error');
+          this.episodes = [];
+        }
+      }
+
+      async loadTaskTypes() {
+        try {
+          const response = await fetch(`${this.apiUrl}/api/data/task-types`, {
+            headers: { 'Authorization': `Bearer ${this.accessToken}` }
+          });
+          if (!response.ok) return;
+          const types = await response.json();
+          this.taskTypes = types;
+          const select = document.getElementById('taskType');
+          select.innerHTML = '<option value="">Sélectionner une étape…</option>';
+          types.forEach(type => {
+            const option = document.createElement('option');
+            option.value = type.id;
+            option.textContent = type.name;
+            select.appendChild(option);
+          });
+        } catch (error) {
+          console.warn('Erreur chargement types de tâches :', error);
+          this.taskTypes = [];
+        }
+      }
+
+      async loadTaskStatuses() {
+        try {
+          const response = await fetch(`${this.apiUrl}/api/data/task-status`, {
+            headers: { 'Authorization': `Bearer ${this.accessToken}` }
+          });
+          if (!response.ok) return;
+          const statuses = await response.json();
+          this.taskStatuses = statuses;
+          const select = document.getElementById('taskStatus');
+          select.innerHTML = '<option value="">Sélectionner un statut…</option>';
+          statuses.forEach(st => {
+            const option = document.createElement('option');
+            option.value = st.id;
+            option.textContent = st.name;
+            option.style.color = st.color || '#000';
+            select.appendChild(option);
+          });
+        } catch (error) {
+          console.warn('Erreur chargement statuts :', error);
+          this.taskStatuses = [];
+        }
+      }
+
+      async downloadComments() {
+        await this.processDownload(false);
+      }
+
+      async downloadAll() {
+        await this.processDownload(true);
+      }
+
+      async processDownload(includeAttachments) {
+        const taskTypeId = document.getElementById('taskType').value;
+        const taskStatusId = document.getElementById('taskStatus').value;
+        const episodeId = document.getElementById('episode').value;
+
+        if (!taskTypeId || !taskStatusId) {
+          this.showStatus('Veuillez sélectionner une étape et un statut', 'error');
+          return;
+        }
+
+        try {
+          // 1) Charger toutes les tâches du projet, sans filtrer l'épisode directement
+          const { tasks, included } = await this.loadAllTasks(taskTypeId, taskStatusId);
+
+          // 2) Construire map d'entités (shots, sequences, épisodes) depuis included
+          const entityMap = {};
+          included.forEach(item => {
+            if (item.type === 'entities') {
+              entityMap[item.id] = item;
+            }
+          });
+
+          // 3) Filtrer par épisode sélectionné, si applicable
+          let filteredTasks = tasks;
+          if (episodeId) {
+            filteredTasks = tasks.filter(task => {
+              const shotRel = task.relationships.entity.data;
+              if (!shotRel) return false;
+              const shot = entityMap[shotRel.id];
+              if (!shot || !shot.relationships.source.data) return false;
+              return shot.relationships.source.data.id === episodeId;
+            });
+          }
+
+          if (filteredTasks.length === 0) {
+            this.showStatus('Aucune tâche trouvée avec ces critères', 'error');
+            return;
+          }
+          this.showDebug(`${filteredTasks.length} tâches trouvées après filtrage`);
+
+          // 4) Créer maps pour commentaires et pièces jointes
+          const commentMap = {};
+          const attachmentMap = {};
+          included.forEach(item => {
+            if (item.type === 'comments') commentMap[item.id] = item;
+            else if (item.type === 'attachment-files') attachmentMap[item.id] = item;
+          });
+
+          // 5) Parcourir chaque tâche filtrée pour extraire commentaires et pièces jointes
+          const commentsData = [];
+          filteredTasks.forEach(task => {
+            const relatedComments = (task.relationships.comments.data || []).map(rel => rel.id);
+            const taskEntityId = task.relationships.entity.data ? task.relationships.entity.data.id : null;
+
+            relatedComments.forEach(commentId => {
+              const comment = commentMap[commentId];
+              if (!comment) return;
+              const attachmentIds = (comment.relationships['attachment-files'].data || []).map(rel => rel.id);
+              const attachments = attachmentIds.map(attId => attachmentMap[attId]).filter(Boolean);
+
+              const shot = entityMap[taskEntityId];
+              const sequenceId = shot && shot.relationships.parent.data ? shot.relationships.parent.data.id : null;
+              const episodeEntityId = shot && shot.relationships.source.data ? shot.relationships.source.data.id : null;
+              const sequence = sequenceId ? entityMap[sequenceId] : null;
+              const episodeEntity = episodeEntityId ? entityMap[episodeEntityId] : null;
+
+              commentsData.push({
+                taskId: task.id,
+                entityId: taskEntityId,
+                entityName: shot ? shot.attributes.name : 'Unknown',
+                episodeNumber: episodeEntity ? episodeEntity.attributes.name : '',
+                sequenceNumber: sequence ? sequence.attributes.name : '',
+                shotNumber: shot ? shot.attributes.name : '',
+                comment: comment.attributes.text || '',
+                hasAttachment: attachments.length > 0 ? 'Oui' : 'Non',
+                attachments: attachments.map(att => ({ id: att.id, name: att.attributes.name })),
+                commentId: comment.id,
+                createdAt: comment.attributes.createdAt,
+                author: comment.attributes.person ? comment.attributes.person.full_name : 'Unknown'
+              });
+            });
+          });
+
+          if (commentsData.length === 0) {
+            this.showStatus('Aucun commentaire trouvé', 'error');
+            return;
+          }
+
+          // 6) Générer et télécharger CSV (+ ZIP si demandé)
+          const csv = this.generateCommentsCSV(commentsData);
+          if (includeAttachments) {
+            await this.downloadWithAttachments(csv, commentsData);
+          } else {
+            this.downloadCSVOnly(csv);
+          }
+        } catch (error) {
+          console.error('Erreur lors du téléchargement :', error);
+          this.showStatus(`Erreur : ${error.message}`, 'error');
+        }
+      }
+
+      async loadAllTasks(taskTypeId, taskStatusId) {
+        let allTasks = [];
+        let allIncluded = [];
+        const limit = 100;
+        let offset = 0;
+
+        while (true) {
+          this.showStatus(`Recherche des tâches… (offset ${offset})`, 'info');
+
+          const url = `${this.apiUrl}/api/data/tasks`
+                    + `?filter[project_id]=${this.currentProduction.id}`
+                    + `&filter[task_type_id]=${taskTypeId}`
+                    + `&filter[task_status_id]=${taskStatusId}`
+                    + `&include=comments,comments.attachment-files,entity,entity.parent,entity.source`
+                    + `&page[limit]=${limit}&page[offset]=${offset}`;
+
+          const response = await fetch(url, {
+            headers: {
+              'Authorization': `Bearer ${this.accessToken}`,
+              'Accept': 'application/vnd.api+json'
+            }
+          });
+          if (!response.ok) {
+            throw new Error(`Erreur HTTP ${response.status}`);
+          }
+          const payload = await response.json();
+          const data = payload.data || [];
+          const included = payload.included || [];
+
+          allTasks = allTasks.concat(data);
+          allIncluded = allIncluded.concat(included);
+
+          if (data.length < limit) break;
+          offset += limit;
+        }
+
+        return { tasks: allTasks, included: allIncluded };
+      }
+
+      generateCommentsCSV(commentsData) {
+        const headers = ['N° Episode', 'N° Sequence', 'N° Shot', 'Commentaire', 'Pièce jointe', 'Auteur', 'Date'];
+        const csvHeaders = headers.map(h => `"${h}"`).join(',');
+
+        const csvRows = commentsData.map(data => {
+          const row = [
+            data.episodeNumber,
+            data.sequenceNumber,
+            data.shotNumber,
+            data.comment.replace(/\n/g, ' ').replace(/"/g, '""'),
+            data.hasAttachment,
+            data.author,
+            data.createdAt
+          ];
+          return row.map(v => `"${v}"`).join(',');
+        });
+
+        return [csvHeaders, ...csvRows].join('\n');
+      }
+
+      downloadCSVOnly(csv) {
+        const taskTypeName = this.taskTypes.find(t => t.id === document.getElementById('taskType').value)?.name || 'task';
+        const statusName = this.taskStatuses.find(s => s.id === document.getElementById('taskStatus').value)?.name || 'status';
+        const timestamp = new Date().toISOString().split('T')[0];
+        const filename = `${this.currentProduction.name}_comments_${taskTypeName}_${statusName}_${timestamp}.csv`;
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', filename);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        this.showStatus('CSV téléchargé avec succès !', 'success');
+      }
+
+      async downloadWithAttachments(csv, commentsData) {
+        this.showStatus('Préparation du ZIP avec pièces jointes…', 'info');
+        const zip = new JSZip();
+
+        const taskTypeName = this.taskTypes.find(t => t.id === document.getElementById('taskType').value)?.name || 'task';
+        const statusName = this.taskStatuses.find(s => s.id === document.getElementById('taskStatus').value)?.name || 'status';
+
+        zip.file(`comments_${taskTypeName}_${statusName}.csv`, csv);
+
+        const attachmentPromises = [];
+        commentsData.forEach(commentData => {
+          const folderName = `${commentData.episodeNumber}_${commentData.sequenceNumber}_${commentData.shotNumber}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+          const folder = zip.folder(`attachments/${folderName}`);
+
+          commentData.attachments.forEach(att => {
+            attachmentPromises.push(
+              (async () => {
+                try {
+                  this.showStatus(`Téléchargement pièce jointe ${att.id}…`, 'info');
+                  const response = await fetch(
+                    `${this.apiUrl}/api/data/attachment-files/${att.id}/file`,
+                    { headers: { 'Authorization': `Bearer ${this.accessToken}` } }
+                  );
+                  if (response.ok) {
+                    const blob = await response.blob();
+                    const filename = att.name || `attachment_${att.id}`;
+                    folder.file(filename, blob);
+                  }
+                } catch {
+                  // Ignorer erreurs sur cet attachement
+                }
+              })()
+            );
+          });
+        });
+
+        await Promise.all(attachmentPromises);
+
+        this.showStatus('Génération du fichier ZIP…', 'info');
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+
+        const timestamp = new Date().toISOString().split('T')[0];
+        const filename = `${this.currentProduction.name}_comments_attachments_${taskTypeName}_${statusName}_${timestamp}.zip`;
+
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(zipBlob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', filename);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        this.showStatus('ZIP téléchargé avec succès !', 'success');
+      }
+
+      reset() {
+        this.apiUrl = '';
+        this.accessToken = '';
+        this.currentProduction = null;
+        this.taskTypes = [];
+        this.taskStatuses = [];
+        this.episodes = [];
+
+        document.getElementById('kitsuUrl').value = 'https://kitsu.cg-wire.com';
+        document.getElementById('email').value = '';
+        document.getElementById('password').value = '';
+        document.getElementById('production').innerHTML = '<option value="">Sélectionner une production…</option>';
+        document.getElementById('episode').innerHTML = '<option value="">Tous les épisodes</option>';
+        document.getElementById('taskType').innerHTML = '<option value="">Sélectionner une étape…</option>';
+        document.getElementById('taskStatus').innerHTML = '<option value="">Sélectionner un statut…</option>';
+        document.getElementById('selectProductionBtn').disabled = true;
+        document.getElementById('downloadCommentsBtn').disabled = true;
+        document.getElementById('downloadAllBtn').disabled = true;
+
+        this.hideStatus();
+        this.hideDebug();
+        this.activateStep(1);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      new KitsuCommentsDownloader();
+    });
+  </script>
+</body>
+</html>
